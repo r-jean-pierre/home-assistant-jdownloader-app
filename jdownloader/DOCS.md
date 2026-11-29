@@ -20,11 +20,12 @@ Before updating to `0.1.8`, check any custom destinations under `/output`. AppAr
 1. In Home Assistant, open **Settings → System → Storage → Add network storage**.
 2. Set **Name** to `jdownloader` and **Usage** to **Share**. Choose **Samba/Windows (CIFS)**.
 3. Enter the SMB server under **Server**, the exported share name under **Remote share**, and the credentials for that export.
-4. Start JDownloader. Download a small file and confirm its size on the SMB server after it reaches **Finished** in JDownloader.
+4. If all downloads must go to the NAS, enable **Require SMB or NFS storage** in the App configuration before starting the App. Check that your packages use a destination under `/output/jdownloader`.
+5. Start JDownloader. Download a small file and confirm its size on the SMB server after it reaches **Finished** in JDownloader.
 
 The App also works with local storage under `/share/jdownloader`. Check the network storage state in Home Assistant if a finished file is missing on the server. Confirm the destination of the specific JDownloader package and verify that the mount points to the intended share. NFS compatibility requires validation on the target setup.
 
-If you always use network storage, enable **Require SMB or NFS storage** in the App configuration and restart it. At startup, the App checks the filesystem behind `/output/jdownloader` and stops with a log message if SMB or NFS is unavailable. The option defaults to off for local storage. Stop the App before removing or changing the mount on a running system.
+The option defaults to off for local storage. When enabled, the App checks the filesystem behind `/output/jdownloader` at each startup and stops with a log message if the directory is missing or its filesystem is not SMB or NFS. Restart the App after changing the option. Stop the App before removing or changing the mount on a running system.
 
 ### CIFS write permissions
 
