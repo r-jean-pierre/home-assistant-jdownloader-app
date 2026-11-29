@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9
+
+- Update the upstream JDownloader container to `v26.11.2`.
+- Require a download directory on SMB or NFS at startup when the network storage option is enabled.
+- Test startup with a missing share and verify that the App leaves the local download directory absent.
+
 ## 0.1.8
 
 - AppArmor limits access on the shared mount to `/output/jdownloader`. Update any download destinations outside that subtree before upgrading.

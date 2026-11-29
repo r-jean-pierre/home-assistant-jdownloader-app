@@ -1,5 +1,5 @@
 name: JDownloader 2
-version: "0.1.8"
+version: "0.1.9"
 slug: jdownloader
 description: JDownloader 2 with its full browser GUI through Home Assistant Ingress
 url: https://github.com/r-jean-pierre/home-assistant-jdownloader-app
