@@ -10,6 +10,9 @@ fi
 
 if [ "$require_network_mount" = false ]; then
     mkdir -p "$download_dir"
+elif [ ! -d "$download_dir" ]; then
+    printf 'ERROR: Network storage requires a directory at %s. Check network storage in Home Assistant.\n' "$download_dir" >&2
+    exit 1
 fi
 
 # statfs activates a Home Assistant automount and probes the filesystem.

@@ -58,6 +58,26 @@ wait_for_health() {
     return 1
 }
 
+expect_storage_refusal() {
+    local expected=$1 logs
+    printf '%s\n' '{"require_network_mount":true}' > "$scratch/data/options.json"
+    start_app
+    timeout 90 docker wait "$container" > /dev/null
+    logs=$(docker logs "$container" 2>&1)
+    if [[ "$logs" != *"$expected"* ]]; then
+        printf 'Expected storage error was missing: %s\n' "$expected" >&2
+        exit 1
+    fi
+    docker rm --volumes "$container" > /dev/null
+    container=
+}
+
+expect_storage_refusal 'ERROR: Network storage requires a directory at /output/jdownloader.'
+if [[ -e "$scratch/share/jdownloader" ]]; then
+    printf 'The App created a local download directory while network storage was required.\n' >&2
+    exit 1
+fi
+
 printf '%s\n' '{"require_network_mount":false}' > "$scratch/data/options.json"
 start_app
 wait_for_health
@@ -88,11 +108,4 @@ docker stop --time 60 "$container" > /dev/null
 docker rm --volumes "$container" > /dev/null
 container=
 
-printf '%s\n' '{"require_network_mount":true}' > "$scratch/data/options.json"
-start_app
-timeout 90 docker wait "$container" > /dev/null
-logs=$(docker logs "$container" 2>&1)
-if [[ "$logs" != *'ERROR: SMB/NFS storage is required at /output/jdownloader.'* ]]; then
-    printf 'The App did not report the expected missing network storage error.\n' >&2
-    exit 1
-fi
+expect_storage_refusal 'ERROR: SMB/NFS storage is required at /output/jdownloader.'
