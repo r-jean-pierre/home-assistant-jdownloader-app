@@ -19,7 +19,7 @@ jobs:
         with:
           path: ./jdownloader
       - name: Check shell scripts
-        run: shellcheck jdownloader/rootfs/etc/cont-init.d/*.sh scripts/smoke-test.sh scripts/sync-upstream-metadata.sh scripts/test-sync-upstream-metadata.sh
+        run: shellcheck jdownloader/rootfs/etc/cont-init.d/*.sh scripts/smoke-test.sh scripts/sync-upstream-metadata.sh scripts/test-sync-upstream-metadata.sh scripts/test-network-storage.sh
       - name: Check Dockerfile
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
         with:
@@ -28,3 +28,5 @@ jobs:
         run: bash scripts/sync-upstream-metadata.sh --check
       - name: Test upstream image metadata synchronization
         run: bash scripts/test-sync-upstream-metadata.sh
+      - name: Test network storage startup validation
+        run: bash scripts/test-network-storage.sh
