@@ -81,6 +81,16 @@ fi
 printf '%s\n' '{"require_network_mount":false}' > "$scratch/data/options.json"
 start_app
 wait_for_health
+docker exec "$container" sh -eu -c '
+    license_dir=/usr/share/licenses/home-assistant-jdownloader
+    for file in LICENSE NOTICE.md LICENSE.jlesage-jdownloader LICENSE.jlesage-baseimage-gui; do
+        path="$license_dir/$file"
+        if [ ! -f "$path" ] || [ ! -r "$path" ] || [ ! -s "$path" ]; then
+            printf "Missing, unreadable or empty license file: %s\n" "$path" >&2
+            exit 1
+        fi
+    done
+'
 docker exec "$container" /opt/base/sbin/nginx -t -c /opt/base/etc/nginx/nginx.conf
 status=$(docker exec "$container" curl -sS --max-time 5 -o /dev/null \
     -w '%{http_code}' http://127.0.0.1:5800/)

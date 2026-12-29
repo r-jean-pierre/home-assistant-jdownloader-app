@@ -14,6 +14,8 @@ The build workflow lints the App and checks container startup on each architectu
 
 When updating the base image, edit the `FROM` reference and synchronize the `UPSTREAM_IMAGE` and `UPSTREAM_DIGEST` metadata arguments. Run `bash scripts/sync-upstream-metadata.sh --check` to verify the Dockerfile, or `bash scripts/sync-upstream-metadata.sh --write` to update the arguments from `FROM`. CI runs the check and its automated tests.
 
+Keep the packaged `LICENSE` and `NOTICE.md` copies under `jdownloader/rootfs/usr/share/licenses/home-assistant-jdownloader/` identical to the repository-root files; lint checks them with `cmp`. When updating an upstream image, verify the license and notice files at the exact pinned upstream revisions and review the bundled components and their redistribution terms. The vulnerability SBOM is not a complete license review.
+
 1. Prepare a release branch containing the intended version and start CI via a pull request. Keep the new Store version on that branch until its image is ready. For a first release, you can push the initial default branch to a private repository and wait for CI there before making the Store repository public.
 2. With publication authorized, tag the exact commit you validated.
 

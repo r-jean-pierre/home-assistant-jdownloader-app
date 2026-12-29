@@ -18,6 +18,14 @@ jobs:
         uses: frenck/action-app-linter@479f4f053b96ed00a83ce2c7d8f858e22475aa98 # v2.21.3
         with:
           path: ./jdownloader
+      - name: Check packaged license notices
+        shell: bash
+        run: |
+          license_dir=jdownloader/rootfs/usr/share/licenses/home-assistant-jdownloader
+          cmp -- LICENSE "$license_dir/LICENSE"
+          cmp -- NOTICE.md "$license_dir/NOTICE.md"
+          test -s "$license_dir/LICENSE.jlesage-jdownloader"
+          test -s "$license_dir/LICENSE.jlesage-baseimage-gui"
       - name: Check shell scripts
         run: shellcheck jdownloader/rootfs/etc/cont-init.d/*.sh scripts/smoke-test.sh scripts/sync-upstream-metadata.sh scripts/test-sync-upstream-metadata.sh scripts/test-network-storage.sh
       - name: Check Dockerfile
