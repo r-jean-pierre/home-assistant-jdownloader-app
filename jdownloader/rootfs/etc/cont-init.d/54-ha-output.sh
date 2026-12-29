@@ -3,9 +3,31 @@
 set -eu
 
 download_dir=/output/jdownloader
+options_file=/data/options.json
 require_network_mount=false
-if [ -f /data/options.json ]; then
-    require_network_mount="$(jq -r '.require_network_mount == true' /data/options.json)"
+if [ -e "$options_file" ] || [ -L "$options_file" ]; then
+    if [ ! -f "$options_file" ] || [ ! -r "$options_file" ]; then
+        printf 'ERROR: Cannot read App options at %s.\n' "$options_file" >&2
+        exit 1
+    fi
+    if ! require_network_mount="$(jq -r -s '
+        if length != 1 then
+            error("expected exactly one JSON document")
+        elif (.[0] | type) != "object" then
+            error("root value must be an object")
+        elif (.[0] | has("require_network_mount")) then
+            if (.[0].require_network_mount | type) == "boolean" then
+                .[0].require_network_mount
+            else
+                error("require_network_mount must be a boolean")
+            end
+        else
+            false
+        end
+    ' "$options_file" 2>/dev/null)"; then
+        printf 'ERROR: Invalid App options. Expected a JSON object with a boolean require_network_mount value.\n' >&2
+        exit 1
+    fi
 fi
 
 if [ "$require_network_mount" = false ]; then
