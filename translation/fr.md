@@ -32,7 +32,9 @@ Pour le stockage local, laisse la destination par défaut dans JDownloader. Vér
 
 Les [instructions sur les droits CIFS](../jdownloader/DOCS.md#cifs-write-permissions) détaillent les permissions utilisées par cette version.
 
-À partir de la `0.1.8`, active **Exiger un stockage SMB ou NFS** dans la configuration de l’App si les téléchargements doivent aller sur le réseau. L’App vérifie le système de fichiers au démarrage et s’arrête si le partage SMB ou NFS est inaccessible.
+Active **Exiger un stockage SMB ou NFS** dans la configuration de l’App si la destination doit être sur le réseau. L’App valide ses options avant de créer le dossier de téléchargement et refuse les options mal formées ou une valeur non booléenne pour ce réglage. Lorsque l’option est activée, elle vérifie le système de fichiers au démarrage et s’arrête sans créer de dossier local si le montage SMB ou NFS est absent ou invalide. Cette vérification a lieu uniquement au démarrage : arrête l’App avant de retirer ou modifier un montage réseau, puis redémarre-la lorsque le montage est prêt.
+
+Pour limiter le tas Java, ajoute une seule valeur `-Xmx`, par exemple `-Xmx512m`, au fichier persistant `/config/JDownloader2.vmoptions`, puis redémarre l’App. Les autres composants de l’App utilisent aussi de la mémoire.
 
 ## Configuration et mises à jour
 

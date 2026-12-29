@@ -10,7 +10,7 @@
 
 ## Publish a version
 
-The build workflow lints the App and checks container startup on each architecture before publishing. The `amd64` build also produces a CycloneDX inventory with vulnerability findings when Trivy can complete the scan. Review that artifact in GitHub Actions. Publishing to GHCR is triggered by pushing a version tag in the upstream repository. Use a tag that matches `jdownloader/config.yaml`, for example `v0.1.8` for version `0.1.8`.
+The build workflow lints the App and checks container startup on each architecture before publishing. The `amd64` build also produces a CycloneDX inventory with vulnerability findings when Trivy can complete the scan. Review that artifact in GitHub Actions. Publishing to GHCR is triggered by pushing a version tag in this repository. Use a tag that matches `jdownloader/config.yaml`, for example `v0.1.10` for version `0.1.10`.
 
 When updating the base image, edit the `FROM` reference and synchronize the `UPSTREAM_IMAGE` and `UPSTREAM_DIGEST` metadata arguments. Run `bash scripts/sync-upstream-metadata.sh --check` to verify the Dockerfile, or `bash scripts/sync-upstream-metadata.sh --write` to update the arguments from `FROM`. CI runs the check and its automated tests.
 
@@ -18,16 +18,16 @@ When updating the base image, edit the `FROM` reference and synchronize the `UPS
 2. With publication authorized, tag the exact commit you validated.
 
    ```sh
-   git tag v0.1.8
-   git push origin refs/tags/v0.1.8
+   git tag v0.1.10
+   git push origin refs/tags/v0.1.10
    ```
 
 3. Wait for both architecture builds and the multi-architecture publication job to pass. Make the final `home-assistant-jdownloader-app` package public in GitHub Packages for the first release. On a machine without GHCR credentials, inspect and pull the image for both platforms.
 
    ```sh
-   docker buildx imagetools inspect ghcr.io/r-jean-pierre/home-assistant-jdownloader-app:0.1.8
-   docker pull --platform linux/amd64 ghcr.io/r-jean-pierre/home-assistant-jdownloader-app:0.1.8
-   docker pull --platform linux/arm64 ghcr.io/r-jean-pierre/home-assistant-jdownloader-app:0.1.8
+   docker buildx imagetools inspect ghcr.io/r-jean-pierre/home-assistant-jdownloader-app:0.1.10
+   docker pull --platform linux/amd64 ghcr.io/r-jean-pierre/home-assistant-jdownloader-app:0.1.10
+   docker pull --platform linux/arm64 ghcr.io/r-jean-pierre/home-assistant-jdownloader-app:0.1.10
    ```
 
 4. Make the tested source version available on the default branch. Add the repository in a test Home Assistant instance and install from the App Store.
