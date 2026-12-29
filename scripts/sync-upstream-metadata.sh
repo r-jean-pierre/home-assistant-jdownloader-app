@@ -72,13 +72,23 @@ upstream_image="ghcr.io/jlesage/jdownloader-2:$upstream_version"
 image_count=0
 digest_count=0
 line_number=0
+arg_continuation=0
 while IFS= read -r line || [[ -n $line ]]; do
     ((line_number += 1))
+    trimmed_line=${line%"${line##*[![:space:]]}"}
+    if (( arg_continuation )); then
+        if [[ $line =~ (^|[[:space:]])(UPSTREAM_IMAGE|UPSTREAM_DIGEST)(=|[[:space:]]|$) ]]; then
+            fail "Ambiguous continued ARG instruction involving ${BASH_REMATCH[2]}. Declare it on its own instruction."
+        fi
+        if [[ $trimmed_line != *\\ ]]; then
+            arg_continuation=0
+        fi
+        continue
+    fi
     if [[ $line =~ ^[[:space:]]*[Aa][Rr][Gg][[:space:]]+(.*)$ ]]; then
         arg_payload=${BASH_REMATCH[1]}
         if [[ $arg_payload =~ (^|[[:space:]])(UPSTREAM_IMAGE|UPSTREAM_DIGEST)(=|[[:space:]]|$) ]]; then
             target_name=${BASH_REMATCH[2]}
-            trimmed_line=${line%"${line##*[![:space:]]}"}
             if [[ $trimmed_line == *\\ ]]; then
                 fail "ARG $target_name must not use a line continuation."
             fi
@@ -93,6 +103,8 @@ while IFS= read -r line || [[ -n $line ]]; do
                 UPSTREAM_IMAGE) ((image_count += 1)) ;;
                 UPSTREAM_DIGEST) ((digest_count += 1)) ;;
             esac
+        elif [[ $trimmed_line == *\\ ]]; then
+            arg_continuation=1
         fi
     fi
 done < "$dockerfile"

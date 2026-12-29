@@ -20,6 +20,9 @@ ARG BUILD_ARCH=unknown
 ARG UPSTREAM_IMAGE=$image
 ARG UPSTREAM_DIGEST=$digest
 
+RUN printf '%s\n' first \\
+    && printf '%s\n' second
+
 LABEL example="keep this line"
 EOF
 }
@@ -133,6 +136,9 @@ ARG BUILD_ARCH=unknown
 ARG UPSTREAM_IMAGE=$image
 ARG UPSTREAM_DIGEST=$digest
 
+RUN printf '%s\n' first \\
+    && printf '%s\n' second
+
 LABEL example="keep this line"
 EOF
 cmp -s "$dockerfile" "$scratch/expected"
@@ -211,3 +217,13 @@ expect_unchanged_failure 'multiple upstream variables in one ARG' "$dockerfile" 
 write_fixture
 printf 'arg OTHER=value UPSTREAM_IMAGE=%s\n' "$image" >> "$dockerfile"
 expect_unchanged_failure 'other variable shares upstream ARG' "$dockerfile" bash "$sync_script" --write "$dockerfile"
+
+write_fixture
+printf 'ARG OTHER=value \\\n' >> "$dockerfile"
+printf '    UPSTREAM_IMAGE=stale\n' >> "$dockerfile"
+expect_unchanged_failure 'continued upstream ARG in check mode' "$dockerfile" bash "$sync_script" --check "$dockerfile"
+
+write_fixture
+printf 'ARG OTHER=value \\\n' >> "$dockerfile"
+printf '    UPSTREAM_IMAGE=stale\n' >> "$dockerfile"
+expect_unchanged_failure 'continued upstream ARG in write mode' "$dockerfile" bash "$sync_script" --write "$dockerfile"
