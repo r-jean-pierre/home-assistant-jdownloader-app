@@ -2,8 +2,8 @@ FROM ghcr.io/jlesage/jdownloader-2:v26.12.2@sha256:77052c3f0523ca7f2401ba63761cb
 
 ARG BUILD_ARCH=unknown
 ARG BUILD_VERSION=dev
-ARG UPSTREAM_IMAGE=ghcr.io/jlesage/jdownloader-2:v26.11.2
-ARG UPSTREAM_DIGEST=sha256:deb1f5519e5434d2d22d87f5c91044986b302d2cfb86846d7e72b2ad4def4ea3
+ARG UPSTREAM_IMAGE=ghcr.io/jlesage/jdownloader-2:v26.12.2
+ARG UPSTREAM_DIGEST=sha256:77052c3f0523ca7f2401ba63761cb7cc12f4a9816a75af543f0f967af36523d2
 
 COPY rootfs/ /
 
