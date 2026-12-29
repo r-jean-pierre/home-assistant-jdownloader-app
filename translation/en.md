@@ -32,7 +32,9 @@ For local storage, leave the default destination in JDownloader. Check the desti
 
 See [App documentation](../jdownloader/DOCS.md#cifs-write-permissions) for the CIFS permissions used by this version.
 
-On `0.1.8` or later, enable **Require SMB or NFS storage** in the App configuration if the destination must be on the network. The App checks the filesystem at startup and stops if it cannot reach an SMB or NFS share.
+Enable **Require SMB or NFS storage** in the App configuration if the destination must be on the network. The App validates its options before creating the download directory and rejects malformed options or a non-boolean value for this setting. With the option enabled, it checks the destination filesystem at startup and stops without creating a local download directory if the SMB or NFS mount is unavailable or invalid. The check runs at startup only: stop the App before removing or changing a network mount, and start it again after the mount is ready.
+
+To limit the Java heap, add a single `-Xmx` value, such as `-Xmx512m`, to the persistent `/config/JDownloader2.vmoptions` file and restart the App. Other App components also use memory.
 
 ## Configuration and upgrades
 

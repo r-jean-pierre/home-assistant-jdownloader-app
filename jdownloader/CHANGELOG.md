@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.10
+
+- Update the upstream JDownloader container to `v26.12.2`.
+- Reject malformed or invalid storage options before creating the download directory.
+- Strengthen regression testing for SMB/NFS detection, unavailable storage and invalid configuration.
+- Add tooling to synchronize and validate upstream Docker image metadata.
+
 ## 0.1.9
 
 - Update the upstream JDownloader container to `v26.11.2`.

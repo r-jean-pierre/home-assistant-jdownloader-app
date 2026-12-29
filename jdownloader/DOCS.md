@@ -25,7 +25,7 @@ Before updating to `0.1.8`, check any custom destinations under `/output`. AppAr
 
 The App also works with local storage under `/share/jdownloader`. Check the network storage state in Home Assistant if a finished file is missing on the server. Confirm the destination of the specific JDownloader package and verify that the mount points to the intended share. NFS compatibility requires validation on the target setup.
 
-The option defaults to off for local storage. When enabled, the App checks the filesystem behind `/output/jdownloader` at each startup and stops with a log message if the directory is missing or its filesystem is not SMB or NFS. Restart the App after changing the option. Stop the App before removing or changing the mount on a running system.
+The option defaults to off for local storage. The App validates its options before creating `/output/jdownloader` and stops on empty, malformed or incorrectly typed options. When network storage is required, the App checks the filesystem behind `/output/jdownloader` at startup and stops without creating a local directory if the destination is missing or its filesystem is not SMB or NFS. This check runs at startup only; stop the App before removing or changing the mount, then start it again after the mount is ready.
 
 ### CIFS write permissions
 
