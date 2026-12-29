@@ -160,7 +160,7 @@ reset_case
 write_options '{"require_network_mount":true}'
 chmod 000 "$options_file"
 if [[ ! -r $options_file ]]; then
-    run_case 'unreadable options are rejected before mkdir' 1 'Cannot read App options.' absent
+    run_case 'unreadable options are rejected before mkdir' 1 "ERROR: Cannot read App options at $options_file." absent
     chmod 600 "$options_file"
 else
     chmod 600 "$options_file"
