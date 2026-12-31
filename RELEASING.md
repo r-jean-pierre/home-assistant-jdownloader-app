@@ -2,37 +2,119 @@
 
 ## Validate the candidate
 
-- Rebuild the local App on `amd64` and open the desktop through Ingress. Try a browser reload and verify the WebSocket connection stays usable. An HTTP request from another App should return `403`.
-- Verify that a small completed download appears on the SMB server. Stop and start the App while a test download is in progress, then verify that the list and download state persist. Check AppArmor in the App information and review the logs for denials.
-- With **Require SMB or NFS storage** enabled on a test instance, verify startup with the share online and confirm startup stops if the destination falls back to local storage.
-- Build and start the same candidate on a Home Assistant OS `aarch64` system. Verify Ingress, persistence and a completed download.
-- Confirm the proposed MIT license for the wrapper and the rights to the presentation assets. Complete redistribution checks for the pinned image and its bundled binaries using [NOTICE.md](NOTICE.md).
+Validate the exact full commit SHA proposed for release. Record the SHA, architecture-specific results, checks not performed and any limitations. A passing CI run does not establish Home Assistant runtime behavior.
 
-## Publish a version
+- **GitHub Actions:** verify lint, metadata and storage tests, both `amd64` and `aarch64` builds, and container smoke tests on the exact candidate. The smoke test exercises startup and storage checks; AppArmor assertions run on `amd64` only.
+- **Local container tests:** record these separately from CI. They do not replace Home Assistant OS runtime testing.
+- **Adapted local test Apps:** identify any changed manifest, mounts, slug, profile or version. These results apply to that test copy, not automatically to the candidate image.
+- **Home Assistant OS:** validate the candidate on both `amd64` and `aarch64`. If either platform cannot be tested, record it as an outstanding validation gap, not a pass. Record the actual image and platform. Check Ingress, browser reload and WebSocket reconnection, desktop interaction, direct HTTP rejection (`403`), AppArmor profile and denials, settings and history persistence, and a completed download on the intended storage.
 
-The build workflow lints the App and checks container startup on each architecture before publishing. The `amd64` build also produces a CycloneDX inventory with vulnerability findings when Trivy can complete the scan. Review that artifact in GitHub Actions. Publishing to GHCR is triggered by pushing a version tag in this repository. Use a tag that matches `jdownloader/config.yaml`, for example `v0.1.10` for version `0.1.10`.
+On an isolated test instance, verify SMB storage availability and a download on the share. Stop and start the App during a test download, then verify settings, history and download state. With **Require SMB or NFS storage** enabled, verify startup succeeds when the required mount is available and refuses startup without creating a local fallback when it is unavailable. Use disposable storage for outage, removal or other disruptive tests; never simulate a production storage failure. Record SMB and NFS results separately, and do not claim a runtime NFS result when only static or simulated checks were performed. Do not promise interrupted-download resumption unless it was observed.
 
-When updating the base image, edit the `FROM` reference and synchronize the `UPSTREAM_IMAGE` and `UPSTREAM_DIGEST` metadata arguments. Run `bash scripts/sync-upstream-metadata.sh --check` to verify the Dockerfile, or `bash scripts/sync-upstream-metadata.sh --write` to update the arguments from `FROM`. CI runs the check and its automated tests.
+## Review the Trivy report and upstream image
 
-Keep the packaged `LICENSE` and `NOTICE.md` copies under `jdownloader/rootfs/usr/share/licenses/home-assistant-jdownloader/` identical to the repository-root files; lint checks them with `cmp`. When updating an upstream image, verify the license and notice files at the exact pinned upstream revisions and review the bundled components and their redistribution terms. The vulnerability SBOM is not a complete license review.
+Review the amd64 Trivy job summary and its CycloneDX artifact for the exact candidate. Distinguish a successful scan with findings, a successful scan with no reported findings, an unavailable report, and installation or scan failure. Investigate significant findings and record their disposition. Do not treat unavailable results as zero findings or introduce an unapproved severity-based release gate. The scan is amd64-only; embedded Java dependencies and components downloaded at runtime may be absent from the inventory. It is not complete vulnerability coverage or a license review.
 
-1. Prepare a release branch containing the intended version and start CI via a pull request. Keep the new Store version on that branch until its image is ready. For a first release, you can push the initial default branch to a private repository and wait for CI there before making the Store repository public.
-2. With publication authorized, tag the exact commit you validated.
+For upstream image changes, verify the pinned digest and multiarchitecture manifests. Keep `FROM`, `UPSTREAM_IMAGE`, `UPSTREAM_DIGEST`, OCI labels and `/ha-upstream-image` synchronized. After an intentional change to `FROM`, run `--write`, review its diff, then run `--check` and the metadata tests:
 
-   ```sh
-   git tag v0.1.10
-   git push origin refs/tags/v0.1.10
+```bash
+bash scripts/sync-upstream-metadata.sh --write
+git diff -- jdownloader/Dockerfile
+bash scripts/sync-upstream-metadata.sh --check
+bash scripts/test-sync-upstream-metadata.sh
+```
+
+Inspect `JDownloader.jar` in both architecture images: compare size and SHA256 with each other and with available official references, and verify an official detached signature when available for that exact binary. When the binary changes, reassess its bundled components and applicable notices. Do not carry forward an old hash or prior scan result as current evidence.
+
+## Prepare and publish a release
+
+1. Check the current `main`, version, tags, GitHub Releases, open PRs, workflows and GHCR tags before editing. Do not reuse or move an existing published version tag.
+2. Create `release/X.Y.Z` from the intended base. Update the App version, changelog and relevant documentation. Keep packaged `LICENSE` and `NOTICE.md` copies identical to the repository-root files; lint checks them with `cmp`. Verify upstream notices and component terms at the exact pinned revisions. The MIT license covers the wrapper; it does not automatically cover the complete image, bundled binaries, third-party components or graphical assets. Complete applicable redistribution checks before publication; see [NOTICE.md](NOTICE.md).
+3. Open a release PR to `main`. Review the complete diff and require CI for the exact candidate commit. Complete and record the architecture-specific validation above. Keep the PR open until its image has been published and verified.
+4. Obtain explicit maintainer authorization for this publication. Set `VERSION` and `CANDIDATE_SHA` explicitly in the Bash environment to the numeric release version and full 40-character SHA of the validated commit. The following subshell refuses to proceed if either is missing or any check fails:
+
+   ```bash
+   (
+     set -euo pipefail
+
+     : "${VERSION:?Set VERSION explicitly (for example 1.2.3)}"
+     : "${CANDIDATE_SHA:?Set CANDIDATE_SHA to the full validated commit SHA}"
+
+     if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+       printf 'ERROR: VERSION must use numeric X.Y.Z format.\n' >&2
+       exit 1
+     fi
+     if [[ ! "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+       printf 'ERROR: CANDIDATE_SHA must be a full 40-character lowercase Git SHA.\n' >&2
+       exit 1
+     fi
+
+     git cat-file -e "${CANDIDATE_SHA}^{commit}"
+     candidate_commit=$(git rev-parse --verify "${CANDIDATE_SHA}^{commit}")
+     if [[ "$candidate_commit" != "$CANDIDATE_SHA" ]]; then
+       printf 'ERROR: CANDIDATE_SHA does not identify that exact commit.\n' >&2
+       exit 1
+     fi
+
+     candidate_version=$(git show "${CANDIDATE_SHA}:jdownloader/config.yaml" |
+       sed -nE 's/^version:[[:space:]]*"?([0-9]+\.[0-9]+\.[0-9]+)"?[[:space:]]*$/\1/p')
+     if [[ "$candidate_version" != "$VERSION" ]]; then
+       printf 'ERROR: VERSION does not match config.yaml at CANDIDATE_SHA.\n' >&2
+       exit 1
+     fi
+
+     tag_ref="refs/tags/v${VERSION}"
+     if git show-ref --verify --quiet "$tag_ref"; then
+       printf 'ERROR: the local version tag already exists.\n' >&2
+       exit 1
+     else
+       status=$?
+       if [[ "$status" -ne 1 ]]; then
+         printf 'ERROR: could not check local tags.\n' >&2
+         exit "$status"
+       fi
+     fi
+
+     remote_tags=$(git ls-remote --tags origin)
+     while IFS=$'\t' read -r remote_sha remote_ref; do
+       if [[ "$remote_ref" == "$tag_ref" || "$remote_ref" == "${tag_ref}^{}" ]]; then
+         printf 'ERROR: the remote version tag already exists.\n' >&2
+         exit 1
+       fi
+     done <<< "$remote_tags"
+
+     git tag -a "v${VERSION}" "$CANDIDATE_SHA" -m "JDownloader App ${VERSION}"
+     if [[ "$(git cat-file -t "$tag_ref")" != tag ]]; then
+       printf 'ERROR: the new ref is not an annotated tag.\n' >&2
+       exit 1
+     fi
+     peeled_commit=$(git rev-parse --verify "${tag_ref}^{commit}")
+     if [[ "$peeled_commit" != "$CANDIDATE_SHA" ]]; then
+       printf 'ERROR: the tag does not point to CANDIDATE_SHA.\n' >&2
+       exit 1
+     fi
+
+     git push --no-follow-tags origin "$tag_ref"
+   )
    ```
 
-3. Wait for both architecture builds and the multi-architecture publication job to pass. Make the final `home-assistant-jdownloader-app` package public in GitHub Packages for the first release. On a machine without GHCR credentials, inspect and pull the image for both platforms.
+   The remote lookup must succeed before tag creation. If the tag appears after that check, a conflicting remote tag must never be overwritten; an identical tag may already be up to date. Verify the actual publication workflow and its target commit before proceeding. If a push fails after local tag creation, stop and inspect local and remote state before retrying. Never force, move or replace a published tag.
+5. Follow the tag-triggered publication workflow to completion. The pinned workflow publishes only for a `v*` tag push in this repository and verifies that the tag matches `jdownloader/config.yaml`. It authenticates to GHCR with `GITHUB_TOKEN`; the pinned builder actions use GitHub's OIDC identity for Cosign signing. PR and `main` builds do not publish.
+6. Verify both architecture publication jobs and the multiarchitecture manifest job. Inspect the GHCR index and platform manifests, record their digests, and verify anonymous access to `linux/amd64` and `linux/arm64`. Tag-triggered publication rebuilds images, so do not claim their digests are identical to CI-tested artifacts unless that identity was independently established. Anonymous checks require a genuinely unauthenticated or isolated environment; do not modify existing Docker credentials. With the validated `VERSION`, inspect the image and pull both platforms:
 
-   ```sh
-   docker buildx imagetools inspect ghcr.io/r-jean-pierre/home-assistant-jdownloader-app:0.1.10
-   docker pull --platform linux/amd64 ghcr.io/r-jean-pierre/home-assistant-jdownloader-app:0.1.10
-   docker pull --platform linux/arm64 ghcr.io/r-jean-pierre/home-assistant-jdownloader-app:0.1.10
+   ```bash
+   (
+     set -euo pipefail
+     : "${VERSION:?Set VERSION to the published release version}"
+     IMAGE="ghcr.io/r-jean-pierre/home-assistant-jdownloader-app:${VERSION}"
+     docker buildx imagetools inspect "$IMAGE"
+     docker pull --platform linux/amd64 "$IMAGE"
+     docker pull --platform linux/arm64 "$IMAGE"
+   )
    ```
 
-4. Make the tested source version available on the default branch. Add the repository in a test Home Assistant instance and install from the App Store.
-5. Use a new version and tag for fixes. Version tags identify a single release.
+7. Only after the published image is available and verified, merge the release PR so Store metadata points to an available image. On Home Assistant, verify installation from the Store and record the image and platform tested. After separate explicit authorization, create the stable GitHub Release from the existing tag, mark the latest stable release appropriately, and verify its URL, tag and status.
 
-The workflow uses the repository's GitHub token for GHCR and GitHub's identity token for signing. Release jobs build and publish only for the named upstream repository.
+## Retention
+
+Keep stable version tags and their corresponding GHCR images available: Home Assistant backup restoration may require a historical image version. Treat disposable CI caches separately; they are not release images and do not replace versioned images.
