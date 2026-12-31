@@ -60,7 +60,7 @@ write_options() {
 
 run_case() {
     local name=$1 expected_status=$2 expected_message=$3 expected_path=$4
-    local result status
+    local expected_system_error=${5:-} result status
     if result=$(env PATH="$fake_bin:$PATH" \
         STORAGE_TEST_FS_TYPE="$test_fs" \
         STORAGE_TEST_STAT_ERROR="$test_stat_error" \
@@ -77,6 +77,10 @@ run_case() {
     fi
     if [[ -n $expected_message && $result != *"$expected_message"* ]]; then
         printf 'FAIL: %s omitted expected message: %s\n' "$name" "$expected_message" >&2
+        exit 1
+    fi
+    if [[ -n $expected_system_error && $result != *"$expected_system_error"* ]]; then
+        printf 'FAIL: %s omitted expected system error: %s\n' "$name" "$expected_system_error" >&2
         exit 1
     fi
     case "$expected_path" in
@@ -174,6 +178,16 @@ run_case 'required storage refuses a missing destination' 1 'Network storage req
 reset_case
 write_options '{"require_network_mount":false}'
 run_case 'optional storage creates a missing destination' 0 'Using the available filesystem.' directory
+
+reset_case
+write_options '{"require_network_mount":false}'
+printf 'original file contents\n' > "$download_dir"
+run_case 'optional storage reports an ordinary-file destination' 1 \
+    "ERROR: Unable to create download directory at $download_dir." file 'mkdir:'
+if [[ $(<"$download_dir") != 'original file contents' ]]; then
+    printf 'FAIL: ordinary-file destination contents were changed.\n' >&2
+    exit 1
+fi
 
 reset_case
 write_options '{"require_network_mount":true}'

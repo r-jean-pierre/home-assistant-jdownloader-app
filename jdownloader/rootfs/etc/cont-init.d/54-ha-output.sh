@@ -31,7 +31,10 @@ if [ -e "$options_file" ] || [ -L "$options_file" ]; then
 fi
 
 if [ "$require_network_mount" = false ]; then
-    mkdir -p "$download_dir"
+    if ! mkdir -p "$download_dir"; then
+        printf 'ERROR: Unable to create download directory at %s.\n' "$download_dir" >&2
+        exit 1
+    fi
 elif [ ! -d "$download_dir" ]; then
     printf 'ERROR: Network storage requires a directory at %s. Check network storage in Home Assistant.\n' "$download_dir" >&2
     exit 1
