@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a safe GitHub Actions summary for the amd64 Trivy CycloneDX scan."""
+"""Render a safe GitHub Actions summary for a Trivy CycloneDX scan."""
 
 import json
 import os
@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 SEVERITIES = ("critical", "high", "medium", "low")
+ARCHITECTURES = ("amd64", "aarch64")
 SEVERITY_RANK = {severity: rank for rank, severity in enumerate(reversed(SEVERITIES))}
 
 
@@ -85,12 +86,16 @@ def upload_label(upload_outcome, artifact_id):
     }.get(upload_outcome, "availability unknown")
 
 
-def render_summary(install_outcome, scan_outcome, upload_outcome, report_path, artifact_name, artifact_id=""):
+def render_summary(install_outcome, scan_outcome, upload_outcome, report_path, architecture, artifact_id=""):
     """Build Markdown without including data from untrusted report strings."""
+    if not isinstance(architecture, str) or architecture not in ARCHITECTURES:
+        raise ValueError("architecture must be amd64 or aarch64")
+
     install = outcome(install_outcome)
     scan = outcome(scan_outcome)
     upload = outcome(upload_outcome)
-    lines = ["## Trivy vulnerability scan (amd64)", ""]
+    artifact_name = f"jdownloader-{architecture}-sbom"
+    lines = [f"## Trivy vulnerability scan ({architecture})", ""]
     lines.append(f"- Trivy installation: **{install or 'outcome unavailable'}**.")
 
     report_result = None
@@ -141,7 +146,7 @@ def render_summary(install_outcome, scan_outcome, upload_outcome, report_path, a
             "",
             "Counts are per CycloneDX vulnerability entry. If an entry has multiple ratings, it is counted once at its highest recognized severity; absent or unrecognized ratings count as unknown.",
             "",
-            "Coverage: amd64 only. Embedded Java dependencies and runtime-downloaded components may be absent from this inventory; it does not establish aarch64 coverage.",
+            f"Coverage: {architecture} only. Embedded Java dependencies and runtime-downloaded components may be absent from this inventory.",
             "",
         )
     )
@@ -155,7 +160,7 @@ def main():
             os.environ.get("TRIVY_SCAN_OUTCOME", ""),
             os.environ.get("SBOM_UPLOAD_OUTCOME", ""),
             os.environ.get("SBOM_REPORT_PATH", ""),
-            os.environ.get("SBOM_ARTIFACT_NAME", "jdownloader-amd64-sbom"),
+            os.environ.get("TRIVY_ARCH", ""),
             os.environ.get("SBOM_ARTIFACT_ID", ""),
         ),
         end="",

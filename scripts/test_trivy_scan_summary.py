@@ -26,6 +26,7 @@ class SummaryTests(unittest.TestCase):
         scan="success",
         upload="success",
         artifact_id="fixture-artifact-id",
+        architecture="amd64",
         raw=None,
     ):
         with tempfile.TemporaryDirectory() as directory:
@@ -34,7 +35,7 @@ class SummaryTests(unittest.TestCase):
                 path.write_text(raw, encoding="utf-8")
             elif document is not None:
                 path.write_text(json.dumps(document), encoding="utf-8")
-            return render_summary(install, scan, upload, path, "jdownloader-amd64-sbom", artifact_id)
+            return render_summary(install, scan, upload, path, architecture, artifact_id)
 
     def test_success_without_reported_findings(self):
         summary = self.render(document=report())
@@ -44,6 +45,18 @@ class SummaryTests(unittest.TestCase):
         self.assertIn("| Unknown | 0 |", summary)
         self.assertIn("`jdownloader-amd64-sbom`: **uploaded (artifact ID confirmed)**", summary)
         self.assertNotIn("fixture-artifact-id", summary)
+
+    def test_aarch64_summary_uses_architecture_specific_labels(self):
+        summary = self.render(architecture="aarch64", document=report())
+        self.assertIn("## Trivy vulnerability scan (aarch64)", summary)
+        self.assertIn("`jdownloader-aarch64-sbom`: **uploaded (artifact ID confirmed)**", summary)
+        self.assertIn("Coverage: aarch64 only.", summary)
+
+    def test_missing_or_invalid_architecture_is_rejected(self):
+        for architecture in ("", None, "arm64", "amd64\n## forged"):
+            with self.subTest(architecture=repr(architecture)):
+                with self.assertRaisesRegex(ValueError, "architecture must be amd64 or aarch64"):
+                    self.render(architecture=architecture)
 
     def test_successful_upload_without_artifact_id_is_not_confirmed(self):
         for artifact_id in ("", "   "):

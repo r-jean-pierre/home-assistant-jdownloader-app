@@ -13,7 +13,7 @@ On an isolated test instance, verify SMB storage availability and a download on 
 
 ## Review the Trivy report and upstream image
 
-Review the amd64 Trivy job summary and its CycloneDX artifact for the exact candidate. Distinguish a successful scan with findings, a successful scan with no reported findings, an unavailable report, and installation or scan failure. Investigate significant findings and record their disposition. Do not treat unavailable results as zero findings or introduce an unapproved severity-based release gate. The scan is amd64-only; embedded Java dependencies and components downloaded at runtime may be absent from the inventory. It is not complete vulnerability coverage or a license review.
+Review both architecture-specific Trivy job summaries and CycloneDX artifacts for the exact candidate: `amd64` and `aarch64`. Distinguish a successful scan with findings, a successful scan with no reported findings, an unavailable report, and installation or scan failure. Investigate significant findings and record their disposition. Do not treat unavailable results as zero findings or introduce an unapproved severity-based release gate. Embedded Java dependencies and components downloaded at runtime may be absent from either inventory. These CI scans inspect candidate build images; they do not establish the contents of the separately rebuilt published image, complete vulnerability coverage or license compliance.
 
 For upstream image changes, verify the pinned digest and multiarchitecture manifests. Keep `FROM`, `UPSTREAM_IMAGE`, `UPSTREAM_DIGEST`, OCI labels and `/ha-upstream-image` synchronized. After an intentional change to `FROM`, run `--write`, review its diff, then run `--check` and the metadata tests:
 
